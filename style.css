@@ -1,18 +1,16 @@
 body {
-    background-color: rgb(23, 107, 242);
+    background-color: rgb(17, 30, 67) !important;
+    min-height: 100vh;
     margin: 0;
-
-    display: flex;
-    justify-content: center; /* centra horizontal */
 }
 
 .container {
-    max-width: 600px; /* o lo que necesites */
-    margin: auto;
+    max-width: 900px;
+    margin: 30px auto;
 }
 
-input, button {
-    display: block;
+input,
+button {
     width: 100%;
     margin-bottom: 10px;
 }

@@ -9,6 +9,7 @@ const horaDormirInput = document.getElementById("horaDormir");
 const btnHorario = document.getElementById("btnHorario");
 
 let horasLibres = 0;
+let horaInicio = 0;
 const tareas = [];
 
 // Convierte "7:00 AM" a minutos
@@ -34,6 +35,23 @@ function convertirAMPM(horaTexto) {
     return hora * 60 + minutos;
 }
 
+function convertirHora(minutos) {
+
+    minutos = minutos % (24 * 60);
+
+    let hora = Math.floor(minutos / 60);
+    let min = minutos % 60;
+
+    const periodo = hora >= 12 ? "PM" : "AM";
+
+    hora = hora % 12;
+
+    if (hora === 0) {
+        hora = 12;
+    }
+
+    return `${hora}:${String(min).padStart(2, "0")} ${periodo}`;
+}
 // Definir horario
 btnHorario.addEventListener("click", function () {
 
@@ -52,6 +70,7 @@ btnHorario.addEventListener("click", function () {
     }
 
     horasLibres = diferencia / 60;
+    horaInicio = minutosLevantar;
 
     horaLevantarInput.disabled = true;
     horaDormirInput.disabled = true;
@@ -101,37 +120,90 @@ function mostrarTareas() {
 
     contenedor.innerHTML = "";
 
-    const ul = document.createElement("ul");
-    ul.className = "list-group";
+    const card = document.createElement("div");
+    card.className = "card shadow";
+
+    card.innerHTML = `
+        <div class="card-header">
+            <h5 class="mb-0">📋 Mis actividades</h5>
+        </div>
+
+        <ul id="listaSortable" class="list-group list-group-flush"></ul>
+    `;
+
+    contenedor.appendChild(card);
+
+    const lista = document.getElementById("listaSortable");
+    let horaActual = horaInicio;
 
     tareas.forEach((tarea, index) => {
 
-        const li = document.createElement("li");
-        li.className = "list-group-item";
-        li.setAttribute("data-index", index);
+    const inicio = convertirHora(horaActual);
+    const fin = convertirHora(horaActual + tarea.hora * 60);
 
-        li.innerHTML = `
-            <strong>${tarea.nombre}</strong> - ${tarea.hora} horas
-        `;
+    const li = document.createElement("li");
+    li.className = "list-group-item";
+    li.setAttribute("data-index", index);
 
-        ul.appendChild(li);
-    });
+    li.innerHTML = `
+    <div class="d-flex justify-content-between align-items-center">
 
-    contenedor.appendChild(ul);
+        <div>
+            <strong>☰ ${tarea.nombre}</strong><br>
+            <small class="text-muted">🕗 ${inicio} → ${fin}</small>
+        </div>
 
-    new Sortable(ul, {
+        <div class="d-flex align-items-center gap-2">
+
+            <span class="badge bg-primary">
+                ${tarea.hora} h
+            </span>
+
+            <button class="btn btn-sm btn-danger eliminar">
+                ✕
+            </button>
+
+        </div>
+
+    </div>
+`;
+
+    lista.appendChild(li);
+    const btnEliminar = li.querySelector(".eliminar");
+
+btnEliminar.addEventListener("click", function () {
+
+    // Regresar las horas disponibles
+    horasLibres += tarea.hora;
+    horasRestantesText.textContent = horasLibres;
+
+    // Eliminar la tarea
+    tareas.splice(index, 1);
+
+    // Volver a mostrar la lista
+    mostrarTareas();
+
+});
+
+    horaActual += tarea.hora * 60;
+
+});
+
+    new Sortable(lista, {
         animation: 150,
         onEnd: function () {
 
             const nuevasTareas = [];
 
-            ul.querySelectorAll("li").forEach(li => {
-                const index = li.getAttribute("data-index");
-                nuevasTareas.push(tareas[index]);
+            lista.querySelectorAll("li").forEach(li => {
+                nuevasTareas.push(tareas[li.dataset.index]);
             });
 
             tareas.length = 0;
             tareas.push(...nuevasTareas);
+
+            mostrarTareas();
         }
     });
+
 }
